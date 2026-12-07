@@ -22,7 +22,12 @@ h1{font-size:28px;margin:0 0 6px}h2{font-size:22px;margin:0 0 10px}h3{font-size:
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-@media(max-width:900px){.grid2,.grid4{grid-template-columns:1fr}}
+.gside{grid-template-columns:300px 1fr}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media(max-width:900px){.grid2,.grid4,.gside{grid-template-columns:minmax(0,1fr)}
+header{position:static;padding:8px 14px;gap:4px 10px}header .logo{font-size:16px;gap:8px}
+header nav{gap:2px}header nav a{padding:4px 8px;font-size:13px}
+header .who{margin-left:0;font-size:13px}header .live{margin-left:0;font-size:12px}}
 .gcard{border-radius:18px;padding:20px;color:var(--ink);cursor:pointer;border:2px solid transparent;transition:.15s;background:#fff;display:flex;flex-direction:column;gap:8px}
 .gcard:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(20,30,60,.12)}
 .gcard .ic{width:56px;height:56px;border-radius:14px;display:grid;place-items:center}
@@ -74,6 +79,9 @@ input:focus,textarea:focus{outline:none;border-color:#7d93c7}
 table.sb{width:100%;border-collapse:collapse}
 table.sb th,table.sb td{padding:8px;border-bottom:1px solid var(--line);text-align:left}
 table.sb input{padding:6px 8px}
+@media(max-width:600px){table.sb th,table.sb td{padding:6px 4px}table.sb th{font-size:13px}
+table.sb input[type=number]{min-width:46px}table.sb input[data-tr][type=text]{min-width:104px}
+table.sb input[data-ind][type=text]{min-width:140px}table.sb select{min-width:128px}}
 .bar{height:22px;border-radius:6px;background:linear-gradient(90deg,var(--k1),var(--k2))}
 .big{font-size:64px;font-weight:800;font-variant-numeric:tabular-nums}
 .tiny{font-size:13px;color:var(--mut)}
@@ -266,11 +274,73 @@ function AUTO(key,t,ctx){if(!t.trim())return null;
  case'bul3':return lines(t).filter(l=>/^\s*([-*•●▪]|\d+[.)])\s+/.test(l)).length===3;
  case'box6':return lines(t).filter(l=>/^\s*([-*]\s*)?(\[\s?\]|☐|□)/.test(l)).length>=6;
  case'q5':return (t.match(/\?/g)||[]).length>=5;
- case'opt15':return lines(t).filter(l=>/^\s*[*]*\s*[a-cA-C][).]\s*/.test(l)).length>=15;
+ case'opt15':return lines(t).filter(l=>/^\s*(?:[-*+•●▪◦‣·–—]\s*)?\**\s*[a-cA-C][).]/.test(l)).length>=15;
  case'hash2':return (t.match(/#[\p{L}\p{N}_]+/gu)||[]).length===2;
  case'noemoji':return !/\p{Extended_Pictographic}/u.test(t);
  case'arrow3':return (t.match(/→|->|⟶|⇒|➜|➔/g)||[]).length>=3;
  case'fields5':return ctx>=5;}return null}
+/* ===== Formatlı mətnin yapışdırılması (rich paste) =====
+   Siçanla seçilib kopyalanan cavabda brauzer siyahı nişanlarını (•, 1., ☐) sadə mətndən atır.
+   Buferdə text/html varsa, onları bərpa edirik: <li> → "- " / "1. ", checkbox → "☐ ", <tr> → "| a | b |".
+   (A mouse-copied answer loses its list markers in text/plain; rebuild them from text/html.) */
+const NC=/[\uFDD0-\uFDD3]/g; /* daxili nişanlar: FDD0…FDD1 = əlavə etdiyimiz nişan (inserted marker), FDD2…FDD3 = cədvəl sətri (table row) */
+const H_SKIP=/^(script|style|template|noscript|head|title|meta|link|svg|canvas|video|audio|iframe|object|embed|select|datalist|textarea|annotation|annotation-xml)$/;
+const H_BLOCK=/^(address|article|aside|blockquote|body|caption|center|dd|details|dialog|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hgroup|hr|legend|main|nav|optgroup|option|p|pre|section|summary|table)$/;
+const H_PARA=/^(blockquote|dl|h[1-6]|hr|p|pre|table)$/;
+function h2t(html){let doc;try{doc=new DOMParser().parseFromString(html,'text/html')}catch(e){return null}
+ if(!doc||!doc.body)return null;const n={li:0,cb:0,tr:0},BAR='\uFDD0|\uFDD1';
+ const conv=(root,w0)=>{const L=[],ind=[''],lists=[];let cur=null,gap=0,sp=0,has=0,mk=null,inLi=0;
+  const open=()=>{if(cur!==null)return;if(gap>1&&L.length)L.push('');gap=sp=has=0;
+   if(mk){cur=mk.i+'\uFDD0'+mk.s+'\uFDD1';mk=null;n.li++}else cur=ind[ind.length-1]};
+  const close=g=>{if(cur!==null){L.push(cur);cur=null}sp=0;if(g>gap)gap=g};
+  const brk=()=>{open();close(0)};
+  const put=s=>{open();if(sp&&has)cur+=' ';cur+=s.replace(/\u00a0/g,' ');has=1;sp=0};
+  /* adi rejim: boşluqlar birləşir (white-space:normal) */
+  const inl=s=>{s=s.replace(/[ \t\n\r\f]+/g,' ');if(s[0]===' '){sp=1;s=s.slice(1)}if(!s)return;
+   const e=s[s.length-1]===' ';put(e?s.slice(0,-1):s);sp=e?1:0};
+  /* w: 'n' adi (normal) · 'p' olduğu kimi (pre / pre-wrap) · 'l' yalnız sətir keçidləri (pre-line) */
+  const text=(s,w)=>{s=s.replace(NC,'');if(w==='n')return inl(s);
+   s.replace(/\r\n?/g,'\n').split('\n').forEach((x,i)=>{if(i)brk();if(w==='l')inl(x);else if(x)put(x)})};
+  const walk=(node,w)=>{for(const c of node.childNodes){
+   if(c.nodeType===3){text(c.nodeValue,w);continue}
+   if(c.nodeType!==1)continue;
+   const tag=c.localName,st=c.getAttribute('style')||'',dsp=((st.match(/(?:^|;)\s*display\s*:\s*([a-z-]+)/i)||[])[1]||'').toLowerCase();
+   if(H_SKIP.test(tag)||c.hasAttribute('hidden')||dsp==='none')continue;
+   let v=/^(pre|listing|xmp|plaintext)$/.test(tag)?'p':w;
+   const ws=((st.match(/(?:^|;)\s*white-space(?:-collapse)?\s*:\s*([a-z-]+)/i)||[])[1]||'').toLowerCase();
+   if(/^(pre|pre-wrap|break-spaces|preserve)$/.test(ws))v='p';else if(/^(pre-line|preserve-breaks)$/.test(ws))v='l';else if(/^(normal|nowrap|collapse)$/.test(ws))v='n';
+   if(tag==='br'){brk();continue}
+   if(tag==='input'){if((c.getAttribute('type')||'').toLowerCase()==='checkbox'){open();if(sp&&has)cur+=' ';cur+='\uFDD0'+(c.hasAttribute('checked')?'☑ ':'☐ ')+'\uFDD1';sp=has=0;n.cb++}continue}
+   if(tag==='tr'){close(1);const cells=[...c.children].filter(x=>/^t[dh]$/.test(x.localName)).map(x=>conv(x,v).join(' ').replace(/[\uFDD2\uFDD3]/g,'').replace(/\s+/g,' ').trim());
+    if(cells.length){open();cur+='\uFDD2'+BAR+' '+cells.join(' '+BAR+' ')+' '+BAR+'\uFDD3';n.tr++;close(1)}continue}
+   if(tag==='li'){close(1);const q=lists[lists.length-1],base=ind[ind.length-1];let s='- ';
+    if(q&&q.ol){const k=parseInt(c.getAttribute('value'),10);if(!isNaN(k))q.k=k;s=q.k+'. ';q.k+=q.d}
+    mk={s,i:base};ind.push(base+' '.repeat(s.length));inLi++;walk(c,v);inLi--;ind.pop();mk=null;close(1);continue}
+   if(/^(ul|ol|menu|dir)$/.test(tag)){const g=inLi?1:2,ol=tag==='ol',d=ol&&c.hasAttribute('reversed')?-1:1,s=ol?parseInt(c.getAttribute('start'),10):NaN;
+    close(g);lists.push({ol,d,k:!isNaN(s)?s:d<0?[...c.children].filter(x=>x.localName==='li').length:1});walk(c,v);lists.pop();close(g);continue}
+   const blk=dsp?!/^(inline|contents|ruby)/.test(dsp):H_BLOCK.test(tag),g=!blk?0:H_PARA.test(tag)&&!inLi?2:1;
+   if(g)close(g);walk(c,v);if(g)close(g)}};
+  walk(root,w0);close(0);return L};
+ const L=conv(doc.body,'n').map(l=>l.replace(/[ \t]+$/,''));
+ while(L.length&&!L[L.length-1])L.pop();while(L.length&&!L[0])L.shift();
+ return{t:L.join('\n'),...n}}
+/* Brauzerin öz sadə mətnində olan sətir keçidlərini qoruyur: c (çevrilmiş) və p (text/plain) simvol-simvol tutuşdurulur,
+   p-də sətir keçidi olan, c-də isə olmayan yerə "\n" qoyulur; ilk uyğunsuzluqda dayanır. (Keep every line break the browser's own plain text has.) */
+function mend(c,p){let o='',i=0,j=0,row=0;
+ for(;;){let g='',nl=0;
+  for(;i<c.length;){const ch=c[i];
+   if(ch==='\uFDD0'){const k=c.indexOf('\uFDD1',i);if(k<0)return o+g+c.slice(i);g+=c.slice(i,k+1);i=k+1}
+   else if(ch==='\uFDD2'||ch==='\uFDD3'){row=ch==='\uFDD2'?1:0;g+=ch;i++}
+   else if(/\s/.test(ch)){g+=ch;i++}else break}
+  for(;j<p.length&&/\s/.test(p[j]);j++)if(p[j]==='\n')nl=1;
+  if(i>=c.length||j>=p.length||c[i]!==p[j])return o+g+c.slice(i);
+  if(nl&&!row&&!/[\n\uFDD0-\uFDD3]/.test(g))g='\n';
+  o+=g+c[i];i++;j++}}
+/* null → brauzerin adi yapışdırması qalır (default paste): struktur yoxdur və ya sadə mətndə nişanlar onsuz da var (məs. Markdown) */
+function richText(html,plain){const r=h2t(html);if(!r||!(r.li+r.cb+r.tr))return null;
+ plain=plain||'';const P=plain.split('\n'),cnt=re=>P.filter(l=>re.test(l)).length;
+ if(r.li<=cnt(/^\s*(?:[-*+•●▪◦‣·–—]|\d+[.)])\s/)&&r.cb<=cnt(/^\s*(?:[-*+]\s+)?(?:\[[ xX]?\]|[☐☑☒□])/)&&r.tr<=cnt(/\|/))return null;
+ return mend(r.t,plain).replace(NC,'')}
 function fmt(ms){ms=Math.max(0,ms);const s=Math.round(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function tget(g){const t=S.tm[g]||{el:0,run:0,st:0};return t.el+(t.run?Date.now()-t.st:0)}
 function ttog(g){const t=S.tm[g]||{el:0,run:0,st:0};if(t.run){t.el+=Date.now()-t.st;t.run=0}else{t.st=Date.now();t.run=1}S.tm[g]=t;save();render()}
@@ -279,7 +349,7 @@ function timerHTML(g){const t=S.tm[g]||{};return `<span class="timer" data-timer
 setInterval(()=>document.querySelectorAll('[data-timer]').forEach(el=>{const g=el.dataset.timer;const left=1800000-tget(g);el.textContent=left<=0?'Vaxt bitdi (Time up)':fmt(left);el.classList.toggle('warn',left<300000)}),500);
 const gptBtn='<a class="btn gpt" href="'+GPT+'" target="_blank" rel="noopener">↗ ChatGPT-ni aç (Open ChatGPT)</a>';
 function flowHTML(m){return '<div class="flow">'+m.flow.map((f,i)=>(i?'<span class="ar">→</span>':'')+`<div class="st"><b>${f[0]} dəq</b>${f[1]}</div>`).join('')+'</div>'}
-function head(g){const m=META[g];return `<div class="card" style="border-left:6px solid var(--${m.col})"><div class="row"><div class="gcard" style="padding:0;cursor:default;background:none"><div class="ic" style="background:var(--${m.col}l);color:var(--${m.col})">${IC[g]}</div></div><div style="flex:1;min-width:320px"><span class="tag" style="background:var(--${m.col}l);color:var(--${m.col})">${m.type} · 30 dəq</span><h1 style="margin-top:4px">${m.name} <span style="font-size:20px;color:var(--mut);font-weight:600">(${m.en})</span></h1><div class="tiny">${m.skill}</div></div>${timerHTML(g)}<button class="btn sm" data-a="treset" data-g="${g}">↺</button>${gptBtn}</div>${flowHTML(m)}</div>`+howHTML(g)}
+function head(g){const m=META[g];return `<div class="card" style="border-left:6px solid var(--${m.col})"><div class="row"><div class="gcard" style="padding:0;cursor:default;background:none"><div class="ic" style="background:var(--${m.col}l);color:var(--${m.col})">${IC[g]}</div></div><div style="flex:1;min-width:min(320px,100%)"><span class="tag" style="background:var(--${m.col}l);color:var(--${m.col})">${m.type} · 30 dəq</span><h1 style="margin-top:4px">${m.name} <span style="font-size:20px;color:var(--mut);font-weight:600">(${m.en})</span></h1><div class="tiny">${m.skill}</div></div>${timerHTML(g)}<button class="btn sm" data-a="treset" data-g="${g}">↺</button>${gptBtn}</div>${flowHTML(m)}</div>`+howHTML(g)}
 
 /* ===== SƏHİFƏLƏR ===== */
 function pHome(){const p=S.p;
@@ -295,10 +365,11 @@ function pHome(){const p=S.p;
 
 /* --- K1 --- */
 function k1score(i){const st=S.k1;const f=st.f[i]||{};const fc=FIELDS.filter(([k])=>words(f[k]||'')>=3).length;const cs=(st.c[i]||[]).filter(Boolean).length;return{fc,cs,tot:fc+cs}}
+const k1tot=()=>[0,1,2].reduce((a,j)=>a+k1score(j).tot,0);
 function pK1(){const st=S.k1,i=st.r,R=K1[i],f=st.f[i];const sc=k1score(i);
  const prompt=FIELDS.filter(([k])=>(f[k]||'').trim()).map(([k,l])=>l+': '+f[k].trim()).join('\n');
  const out=st.out[i]||'';
- return head('k1')+`<div class="row" style="margin-bottom:12px">${K1.map((r,j)=>`<button class="btn ${j===i?'p':''}" data-a="k1r" data-i="${j}">${st.done[j]?'✓ ':''}Raund ${j+1} <span class="tiny">(Round)</span></button>`).join('')}<div class="sp"></div><span class="pill">Cəmi: ${[0,1,2].reduce((a,j)=>a+k1score(j).tot,0)} / 30</span><button class="btn sm" data-a="res" data-g="k1">🏁 Nəticə kartı (Result card)</button></div>
+ return head('k1')+`<div class="row" style="margin-bottom:12px">${K1.map((r,j)=>`<button class="btn ${j===i?'p':''}" data-a="k1r" data-i="${j}">${st.done[j]?'✓ ':''}Raund ${j+1} <span class="tiny">(Round)</span></button>`).join('')}<div class="sp"></div><span class="pill" id="k1tot">Cəmi: ${k1tot()} / 30</span><button class="btn sm" data-a="res" data-g="k1">🏁 Nəticə kartı (Result card)</button></div>
  <div class="card"><h2>${R.t}</h2><div class="mat">${esc(R.brief)}</div><div class="row" style="margin-top:8px"><button class="btn sm" data-a="cp" data-t="${esc(R.brief)}">⧉ Tapşırığı kopyala (Copy task)</button></div></div>
  <div class="grid2"><div class="card"><h3>① Promptu qurun (Build the prompt) <span class="pill" style="float:right">${sc.fc}/6</span></h3><p class="tiny">Hər sahə ən azı 3 söz olanda 1 xal qazanır.</p>
  ${FIELDS.map(([k,l,ph,en])=>`<label class="tiny"><b>${l}</b> (${en})</label><input type="text" data-k1f="${k}" value="${esc(f[k]||'')}" placeholder="${esc(ph)}" style="margin-bottom:8px">`).join('')}
@@ -315,6 +386,11 @@ function critHTML(i){const st=S.k1,R=K1[i],out=st.out[i]||'';const fc=k1score(i)
 
 /* --- K2 --- */
 function k2pts(){const s=S.k2;return Math.max(0,100-5*s.hints.reduce((a,b)=>a+b,0)-2*s.wrong.reduce((a,b)=>a+b,0))}
+const k2stat=i=>S.k2.wrong[i]+' səhv, '+S.k2.hints[i]+' ipucu';
+/* Kilid 3: maskalanmış mətndə 6 şəxsi məlumatdan (ad-soyad, telefon, e-poçt, doğum tarixi, ev ünvanı, sənəd nömrəsi) hər hansı biri qalıbmı?
+   Boşluq və ayırıcılara dözümlüdür. (Any of the six personal items of K2[2].mat left? Tolerant of spacing.) */
+function k2leak(v){const s=v.normalize('NFC').toLowerCase().replace(/[\s\u0307\u200b]+/g,'');
+ return v.includes('AZE')||/aytən|ayten|məmmədova|@example|example\.com|14[.\/-]?03|14mart|1990|nümunəküçəsi|küçəsi12|mənzil5|aze\d/.test(s)||/0{7}/.test(s.replace(/[-().]/g,''))}
 function pK2(){const s=S.k2,i=s.l,L=K2[i];const all=s.solved.length===5;
  const map='<div class="steps">'+K2.map((x,j)=>(j?`<div class="lockbar ${s.solved.includes(j-1)&&s.solved.includes(j)?'done':''}"></div>`:'')+`<div><div class="lockdot ${s.solved.includes(j)?'done':j===i?'on':''}" data-a="k2l" data-i="${j}" style="cursor:pointer">${s.solved.includes(j)?'✓':'🔒'}</div><div class="lockcap">${x.skill}</div></div>`).join('')+'<div class="sp"></div><div style="text-align:right"><div class="tiny">Komanda xalı (Team score)</div><div class="score" style="color:var(--k2)">'+k2pts()+'</div></div></div>';
  if(all)return head('k2')+'<div class="card">'+map+'</div>'+`<div class="result"><div style="font-size:54px">🔓🎉</div><h1>Seyf açıldı! Köç planı xilas edildi. <span style="font-size:20px;color:var(--mut)">(Escape complete)</span></h1><p>Komanda: <b>${esc(teamName())}</b> · Xal: <b>${k2pts()}</b> · Vaxt: <b>${fmt(tget('k2'))}</b></p><p class="tiny">İpucu: ${s.hints.reduce((a,b)=>a+b,0)} · Səhv cəhd: ${s.wrong.reduce((a,b)=>a+b,0)}</p><p>Nəticəni təlimçiyə göstərin.</p></div>`;
@@ -325,7 +401,7 @@ function pK2(){const s=S.k2,i=s.l,L=K2[i];const all=s.solved.length===5;
  <div class="mat">${esc(L.mat)}</div>${i===2?`<p class="tiny" style="margin:10px 0 4px">⚠ Bu mətni olduğu kimi kopyalamayın. Aşağıdakı xanada maskalayın, sonra kopyalayın:</p><textarea id="k2mask">${esc(s.mask||L.mat)}</textarea>`:''}<div class="row" style="margin-top:8px">${i===2?'<button class="btn sm" data-a="k2mcp">⧉ Maskalanmış mətni kopyala (Copy masked text)</button>':`<button class="btn sm" data-a="cp" data-t="${esc(L.mat)}">⧉ Materialı kopyala (Copy material)</button>`}${gptBtn}</div></div>
  <div class="card"><p>${L.code}</p>${s.solved.includes(i)?'<div class="msg ok">✓ Bu kilid açılıb (Unlocked).</div><button class="btn p" data-a="k2next">Növbəti kilid (Next lock) →</button>':`<div class="row"><input type="text" id="k2in" placeholder="Kodu daxil edin" style="max-width:260px;font-size:20px;letter-spacing:2px"><button class="btn p" data-a="k2try">🔑 Aç (Unlock)</button></div><div id="k2msg"></div>`}
  <div class="row" style="margin-top:14px">${L.hints.map((h,j)=>s.hints[i]>j?`<div class="msg info" style="width:100%;margin:4px 0">💡 ${h}</div>`:(j===s.hints[i]?`<button class="btn sm" data-a="k2hint">💡 İpucu (hint) ${j+1} · −5 xal</button>`:'')).join('')}</div>
- <p class="tiny">Səhv cəhd: −2 xal. Bu kilid üçün: ${s.wrong[i]} səhv, ${s.hints[i]} ipucu.</p></div>`}
+ <p class="tiny">Səhv cəhd: −2 xal. Bu kilid üçün: <span id="k2stat">${k2stat(i)}</span>.</p></div>`}
 
 /* --- F1 --- */
 function f1hole(i){const s=S.f1,H=F1[i],o=s.out[i]||'';const au=H.auto.map(([k])=>AUTO(k,o));const man=H.man.map((_,j)=>!!(s.m[i]||[])[j]);return{au,man,pass:o.trim()&&au.every(Boolean)&&man.every(Boolean)&&s.s[i]>0}}
@@ -350,7 +426,7 @@ function pF2(){const s=S.f2,i=s.l,L=F2[i];const doneL=s.pts[i]!==null;
  if(L.type==='mcq')qa=L.opts.map(([k,t])=>`<label class="opt"><input type="radio" name="f2o" value="${k}" ${doneL?'disabled':''}><span><b>${k})</b> ${t}</span></label>`).join('');
  else if(L.type==='multi')qa=L.opts.map(([k,t])=>`<label class="opt"><input type="checkbox" name="f2m" value="${k}" ${doneL?'disabled':''}><span><b>${k}.</b> ${t}</span></label>`).join('');
  else qa=`<input type="text" id="f2in" placeholder="Cavabınız" style="max-width:280px" ${doneL?'disabled':''}>`;
- return head('f2')+`<div class="grid2" style="grid-template-columns:300px 1fr"><div class="card"><h3>Səviyyələr <span class="tiny">(Levels)</span></h3>${ladder}<div style="text-align:center;margin-top:14px"><div class="tiny">Xal (Score)</div><div class="score" style="color:var(--f2)">${f2pts()} / 60</div><button class="btn sm" data-a="res" data-g="f2">🏁 Nəticə kartı (Result card)</button></div></div>
+ return head('f2')+`<div class="grid2 gside"><div class="card"><h3>Səviyyələr <span class="tiny">(Levels)</span></h3>${ladder}<div style="text-align:center;margin-top:14px"><div class="tiny">Xal (Score)</div><div class="score" style="color:var(--f2)">${f2pts()} / 60</div><button class="btn sm" data-a="res" data-g="f2">🏁 Nəticə kartı (Result card)</button></div></div>
  <div><div class="card" style="border-top:5px solid var(--f2)"><span class="tag" style="background:var(--f2l);color:var(--f2)">Səviyyə ${i+1} · Tələ: ${L.trap}</span><h2 style="margin-top:6px">${L.t}</h2>
  <div class="mat" style="background:#fff;border-style:solid">${esc(L.steps)}</div>
  ${L.prompt?`<div class="mat" style="margin-top:10px">${esc(L.prompt)}</div><div class="row" style="margin-top:8px"><button class="btn sm" data-a="cp" data-t="${esc(L.prompt)}">⧉ Kopyala (Copy)</button>${gptBtn}</div>`:`<div class="row" style="margin-top:8px">${gptBtn}</div>`}</div>
@@ -370,7 +446,7 @@ async function flush(){if(!FORM||busy||!S.q||!S.q.length){liveBadge();return}bus
  busy=0;liveBadge()}
 function liveBadge(){const el=document.getElementById('live');if(!el)return;if(!FORM){el.textContent='';return}
  const n=(S.q||[]).length;if(!n&&!S.sn){el.textContent='';return}el.textContent=n?'📡 Göndərilir… ('+n+') (Sending)':'📡 Təlimçiyə göndərildi ✓ (Sent)';el.style.color=n?'#ffd98a':'#cfe9d6'}
-function scoreStr(g){if(g==='k1')return [0,1,2].reduce((a,j)=>a+k1score(j).tot,0)+' / 30';
+function scoreStr(g){if(g==='k1')return k1tot()+' / 30';
  if(g==='k2')return k2pts()+' / 100 · kilid '+S.k2.solved.length+'/5';
  if(g==='f1'){const T=f1pts();return T.p+' xal · zərbə '+T.st+' / par '+T.par+' · çuxur '+S.f1.done.filter(Boolean).length+'/7'}
  if(g==='f2')return f2pts()+' / 60';return ''}
@@ -382,14 +458,25 @@ function pRes(g){const m=META[g];let sc='';
  return `<div class="result" style="border-color:var(--${m.col})"><div style="color:var(--${m.col})">${IC[g]}</div><h1>${m.name} <span style="font-size:20px;color:var(--mut)">(${m.en})</span></h1><p style="font-size:20px">${esc(S.p.name||'—')} · ${esc(teamName())}</p><div class="big" style="color:var(--${m.col})">${sc}</div><p class="tiny">Vaxt: ${fmt(tget(g))} · ${new Date().toLocaleString('az')}</p><p>Bu ekranı təlimçiyə göstərin.</p><button class="btn" data-a="go" data-g="${g}">← Oyuna qayıt (Back to game)</button></div>`}
 
 /* --- Təlimçi paneli --- */
-function pTr(){const t=S.tr;const tot=x=>(+x.k2||0)+(+x.b||0);const mx=Math.max(1,...t.teams.map(tot));
- const rank=[...t.teams].map((x,i)=>({...x,i,t:tot(x)})).sort((a,b)=>b.t-a.t);
+const trTot=x=>(+x.k2||0)+(+x.b||0),indTot=x=>(+x.k1||0)+(+x.f1||0)+(+x.f2||0);
+function rankHTML(){const t=S.tr,mx=Math.max(1,...t.teams.map(trTot));
+ return [...t.teams].map((x,i)=>({...x,i,t:trTot(x)})).sort((a,b)=>b.t-a.t).map((x,j)=>`<div class="row" style="margin:8px 0"><b style="width:28px">${j+1}.</b><span style="width:120px">${esc(x.n)}</span><div class="sp"><div class="bar" style="width:${Math.round(100*x.t/mx)}%"></div></div><b style="width:40px;text-align:right">${x.t}</b></div>`).join('')}
+/* Sahəni vəziyyətə yazır (store one trainer field). Boş komanda seçimi '' qalır, 0 olmur. */
+function trSet(t){const f=t.dataset.f,v=f==='n'||(f==='t'&&t.value==='')?t.value:+t.value;
+ if(t.dataset.tr!==undefined)S.tr.teams[+t.dataset.tr][f]=v;else S.tr.ind[+t.dataset.ind][f]=v;save();return v}
+/* Cəmləri və reytinqi yeniləyir — sahələri yenidən qurmadan, fokus itmir (refresh totals & leaderboard in place) */
+function trUpd(){S.tr.teams.forEach((x,i)=>{const e=document.querySelector(`[data-ttot="${i}"]`);if(e)e.textContent=trTot(x);
+  document.querySelectorAll(`select[data-ind] option[value="${i}"]`).forEach(o=>{o.textContent=x.n})});
+ S.tr.ind.forEach((x,i)=>{const e=document.querySelector(`[data-itot="${i}"]`);if(e)e.textContent=indTot(x)});
+ const r=document.getElementById('trank');if(r)r.innerHTML=rankHTML();
+ document.getElementById('who').textContent=S.p.name?S.p.name+' · '+teamName():''}
+function pTr(){const t=S.tr;
  return `<div class="row"><h1>Təlimçi paneli <span style="font-size:20px;color:var(--mut)">(Trainer panel)</span></h1><div class="sp"></div>${timerHTML('tr')}<button class="btn sm" data-a="treset" data-g="tr">↺</button></div><p class="sub">Komanda (AI Qaçış Otağı) və fərdi xalları daxil edin. Canlı nəticələr Google cədvəlinizdədir. Bu panel yalnız bu kompüterdə saxlanılır — böyük ekranda göstərin.</p>
- <div class="grid2"><div class="card"><h3>Komandalar (Teams)</h3><table class="sb"><tr><th>Komanda (Team)</th><th>Qaçış Otağı<br><span class="tiny">/100</span></th><th>Bonus</th><th>Cəmi (Total)</th></tr>
- ${t.teams.map((x,i)=>`<tr><td><input type="text" data-tr="${i}" data-f="n" value="${esc(x.n)}"></td><td><input type="number" data-tr="${i}" data-f="k2" value="${x.k2}"></td><td><input type="number" data-tr="${i}" data-f="b" value="${x.b}"></td><td><b>${tot(x)}</b></td></tr>`).join('')}</table></div>
- <div class="card"><h3>🏆 Reytinq (Leaderboard)</h3>${rank.map((x,j)=>`<div class="row" style="margin:8px 0"><b style="width:28px">${j+1}.</b><span style="width:120px">${esc(x.n)}</span><div class="sp"><div class="bar" style="width:${Math.round(100*x.t/mx)}%"></div></div><b style="width:40px;text-align:right">${x.t}</b></div>`).join('')}</div></div>
- <div class="card"><div class="row"><h3>Fərdi nəticələr <span class="tiny">(Individual results)</span></h3><div class="sp"></div><button class="btn sm" data-a="indadd">+ İştirakçı (Add)</button></div><table class="sb"><tr><th>Ad (Name)</th><th>Komanda (Team)</th><th>Prompt Dueli /33</th><th>Format Golfu</th><th>Tələ Səviyyələri (Trap Levels) /60</th><th>Cəmi (Total)</th><th></th></tr>
- ${t.ind.map((x,i)=>`<tr><td><input type="text" data-ind="${i}" data-f="n" value="${esc(x.n)}"></td><td><select data-ind="${i}" data-f="t"><option value=""></option>${t.teams.map((tt,j)=>`<option value="${j}" ${x.t==String(j)?'selected':''}>${esc(tt.n)}</option>`).join('')}</select></td><td><input type="number" data-ind="${i}" data-f="k1" value="${x.k1||0}"></td><td><input type="number" data-ind="${i}" data-f="f1" value="${x.f1}"></td><td><input type="number" data-ind="${i}" data-f="f2" value="${x.f2}"></td><td><b>${(+x.k1||0)+(+x.f1||0)+(+x.f2||0)}</b></td><td><button class="btn sm" data-a="inddel" data-i="${i}">✕</button></td></tr>`).join('')}</table></div>`}
+ <div class="grid2"><div class="card"><h3>Komandalar (Teams)</h3><div class="tscroll"><table class="sb"><tr><th>Komanda (Team)</th><th>Qaçış Otağı<br><span class="tiny">/100</span></th><th>Bonus</th><th>Cəmi (Total)</th></tr>
+ ${t.teams.map((x,i)=>`<tr><td><input type="text" data-tr="${i}" data-f="n" value="${esc(x.n)}"></td><td><input type="number" data-tr="${i}" data-f="k2" value="${x.k2}"></td><td><input type="number" data-tr="${i}" data-f="b" value="${x.b}"></td><td><b data-ttot="${i}">${trTot(x)}</b></td></tr>`).join('')}</table></div></div>
+ <div class="card"><h3>🏆 Reytinq (Leaderboard)</h3><div id="trank">${rankHTML()}</div></div></div>
+ <div class="card"><div class="row"><h3>Fərdi nəticələr <span class="tiny">(Individual results)</span></h3><div class="sp"></div><button class="btn sm" data-a="indadd">+ İştirakçı (Add)</button></div><div class="tscroll"><table class="sb"><tr><th>Ad (Name)</th><th>Komanda (Team)</th><th>Prompt Dueli /33</th><th>Format Golfu</th><th>Tələ Səviyyələri (Trap Levels) /60</th><th>Cəmi (Total)</th><th></th></tr>
+ ${t.ind.map((x,i)=>`<tr><td><input type="text" data-ind="${i}" data-f="n" value="${esc(x.n)}"></td><td><select data-ind="${i}" data-f="t"><option value=""></option>${t.teams.map((tt,j)=>`<option value="${j}" ${x.t==String(j)?'selected':''}>${esc(tt.n)}</option>`).join('')}</select></td><td><input type="number" data-ind="${i}" data-f="k1" value="${x.k1||0}"></td><td><input type="number" data-ind="${i}" data-f="f1" value="${x.f1}"></td><td><input type="number" data-ind="${i}" data-f="f2" value="${x.f2}"></td><td><b data-itot="${i}">${indTot(x)}</b></td><td><button class="btn sm" data-a="inddel" data-i="${i}">✕</button></td></tr>`).join('')}</table></div></div>`}
 
 function teamName(){return S.p.team!==''&&S.tr.teams[S.p.team]?S.tr.teams[S.p.team].n:'Komanda seçilməyib'}
 
@@ -400,7 +487,9 @@ function ready(){return nameOK()}
 function regMsg(){if(ready())return '<div class="msg ok">✓ Qeydiyyat tamamdır — oyunu seçin (Registered — choose a game)</div>';
  return '<div class="msg bad">✗ Oyuna başlamaq üçün ad və soyadınızı (first &amp; last name) yazın.</div>'}
 function go(g){location.hash=g}
-function render(){const h=(location.hash||'#home').slice(1);route=['home','k1','k2','f1','f2','telimci','res'].includes(h.split('-')[0])?h:'home';
+function render(){const h=(location.hash||'#home').slice(1);
+ /* yalnız mövcud səhifələr və res-<oyun>; qalan hər şey (#res, #res-xx, #k1-foo…) → Başlanğıc (unknown hashes fall back to home) */
+ route=['home','k1','k2','f1','f2','telimci'].includes(h)||(h.startsWith('res-')&&['k1','k2','f1','f2'].includes(h.slice(4)))?h:'home';
  if(route!=='home'&&route!=='telimci'&&!ready()){route='home';if(location.hash&&location.hash!=='#home')history.replaceState(null,'','#home');setTimeout(()=>{toast('Əvvəl ad soyadınızı yazın (Full name)');const n=document.getElementById('pname');if(n)n.focus()},50)}
  document.getElementById('nav').innerHTML=[['home','Başlanğıc','Home'],['k1','Prompt Dueli','Prompt Duel'],['k2','Qaçış Otağı','Escape Room'],['f1','Format Golfu','Format Golf'],['f2','Tələ Səviyyələri','Trap Levels'],['telimci','Təlimçi','Trainer']].map(([k,l,e])=>`<a href="#${k}" class="${route.split('-')[0]===k?'on':''}">${l} <span style="opacity:.6;font-size:12px">(${e})</span></a>`).join('');
  document.getElementById('who').textContent=S.p.name?S.p.name+' · '+teamName():'';
@@ -421,12 +510,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='k1cp'){const f=S.k1.f[S.k1.r];return copy(FIELDS.filter(([k])=>(f[k]||'').trim()).map(([k,l])=>l+': '+f[k].trim()).join('\n'))}
  if(a==='k1done'){{const r=S.k1.r,f=S.k1.f[r]||{};live('k1','Raund '+(r+1)+' (Round '+(r+1)+')','✓ Bitdi (Done)',k1score(r).tot+' / 10 · cəmi '+scoreStr('k1'),FIELDS.filter(([k])=>(f[k]||'').trim()).map(([k,l])=>l+': '+f[k].trim()).join('\n')+(S.k1.out[r]?'\n--- ChatGPT ---\n'+S.k1.out[r]:''))}S.k1.done[S.k1.r]=1;if(S.k1.r<2){S.k1.r++;save();return render()}save();return go('res-k1')}
  if(a==='k2l'){if(i===0||S.k2.solved.includes(i-1)){S.k2.l=i;save();render()}else toast('Əvvəlki kilidi açın');return}
- if(a==='k2mcp'){const v=document.getElementById('k2mask').value;if(v.includes('Məmmədova')||v.includes('example.com')||v.includes('AZE'))toast('⚠ Mətndə hələ şəxsi məlumat qalıb!');else copy(v);return}
+ if(a==='k2mcp'){const v=document.getElementById('k2mask').value;if(k2leak(v))toast('⚠ Mətndə hələ şəxsi məlumat qalıb!');else copy(v);return}
  if(a==='k2hint'){S.k2.hints[S.k2.l]++;save();return render()}
  if(a==='k2next'){S.k2.l=Math.min(4,S.k2.l+1);save();return render()}
  if(a==='k2try'){const v=document.getElementById('k2in').value;const m=document.getElementById('k2msg');if(!v.trim())return;
   if(ok('k2l'+(S.k2.l+1),v)){S.k2.solved.push(S.k2.l);live('k2','Kilid '+(S.k2.l+1)+' (Lock '+(S.k2.l+1)+')','✓ Açıldı (Unlocked)',k2pts()+' / 100',v);if(S.k2.l<4)S.k2.l++;save();toast('🔓 Kilid açıldı!');render()}
-  else{S.k2.wrong[S.k2.l]++;save();live('k2','Kilid '+(S.k2.l+1)+' (Lock '+(S.k2.l+1)+')','✗ Səhv kod (Wrong code)',k2pts()+' / 100',v);m.innerHTML='<div class="msg bad">✗ Kod səhvdir (−2 xal). ChatGPT-nin nəticəsini yoxlayın!</div>';const sc=document.querySelector('.steps .score');if(sc)sc.textContent=k2pts()}return}
+  else{S.k2.wrong[S.k2.l]++;save();live('k2','Kilid '+(S.k2.l+1)+' (Lock '+(S.k2.l+1)+')','✗ Səhv kod (Wrong code)',k2pts()+' / 100',v);m.innerHTML='<div class="msg bad">✗ Kod səhvdir (−2 xal). ChatGPT-nin nəticəsini yoxlayın!</div>';const sc=document.querySelector('.steps .score');if(sc)sc.textContent=k2pts();const ks=document.getElementById('k2stat');if(ks)ks.textContent=k2stat(S.k2.l)}return}
  if(a==='f1h'){S.f1.h=i;save();return render()}
  if(a==='f1s'){const h=S.f1.h;S.f1.s[h]=Math.max(0,S.f1.s[h]+(+b.dataset.d));save();return render()}
  if(a==='f1done'){const h=S.f1.h;if(!f1hole(h).pass)return;S.f1.done[h]=1;live('f1','Çuxur '+(F1[h].bonus?'★':h+1)+' (Hole) · '+F1[h].t,'✓ Zərbə '+S.f1.s[h]+' / Par '+F1[h].par+' (Strokes / Par)',scoreStr('f1'),S.f1.out[h]);const nx=F1.findIndex((x,j)=>!S.f1.done[j]);if(nx>=0)S.f1.h=nx;save();toast('⛳ Çuxur tamamlandı');return render()}
@@ -453,17 +542,27 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.id==='k2mask'){S.k2.mask=t.value;save()}
  if(t.id==='k1out'){S.k1.out[S.k1.r]=t.value;document.getElementById('k1wc').textContent=words(t.value);document.getElementById('k1crit').innerHTML=critHTML(S.k1.r);save();updPills()}
  if(t.id==='f1out'){S.f1.out[S.f1.h]=t.value;document.getElementById('f1wc').textContent=words(t.value);save();document.getElementById('f1chk').innerHTML=f1chkHTML(S.f1.h);const c=f1hole(S.f1.h);document.querySelector('[data-a=f1done]').disabled=!c.pass}
- if(t.dataset.tr!==undefined){S.tr.teams[+t.dataset.tr][t.dataset.f]=t.dataset.f==='n'?t.value:+t.value;save()}
- if(t.dataset.ind!==undefined){S.tr.ind[+t.dataset.ind][t.dataset.f]=t.dataset.f==='n'?t.value:+t.value;save()}
+ if(t.dataset.tr!==undefined||t.dataset.ind!==undefined){trSet(t);trUpd()}
 });
-function updPills(){const i=S.k1.r,sc=k1score(i);const ps=document.querySelectorAll('.card h3 .pill');if(ps[0])ps[0].textContent=sc.fc+'/6';if(ps[1])ps[1].textContent=sc.cs+'/4'}
+function updPills(){const i=S.k1.r,sc=k1score(i);const ps=document.querySelectorAll('.card h3 .pill');if(ps[0])ps[0].textContent=sc.fc+'/6';if(ps[1])ps[1].textContent=sc.cs+'/4';
+ const tt=document.getElementById('k1tot');if(tt)tt.textContent='Cəmi: '+k1tot()+' / 30'}
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='pteam'){S.p.team=t.value;save();if(ready())live('','Qoşuldu (Joined)','—','','');render()}
  if(t.id==='pname'&&ready()){live('','Qoşuldu (Joined)','—','','')}
  if(t.dataset.k1c!==undefined){S.k1.c[S.k1.r][+t.dataset.k1c]=t.checked;save();updPills()}
  if(t.dataset.f1m!==undefined){S.f1.m[S.f1.h][+t.dataset.f1m]=t.checked;save();document.getElementById('f1chk').innerHTML=f1chkHTML(S.f1.h);document.querySelector('[data-a=f1done]').disabled=!f1hole(S.f1.h).pass}
- if(t.dataset.tr!==undefined||t.dataset.ind!==undefined)render();
+ if(t.dataset.tr!==undefined||t.dataset.ind!==undefined){const v=trSet(t);if(t.type==='number')t.value=v;trUpd()}
 });
+/* Enter = göndər: Qaçış Otağı kodu və Tələ Səviyyələrinin yazılı cavabı (Enter submits the code / typed answer) */
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.repeat)return;
+ const a=e.target.id==='k2in'?'k2try':e.target.id==='f2in'?'f2try':'';if(!a)return;
+ e.preventDefault();const b=document.querySelector('[data-a='+a+']');if(b)b.click()});
+/* Formatlı mətn yapışdırılanda siyahı nişanlarını, ☐ və cədvəl sütunlarını saxla (rich paste into the answer boxes) */
+document.addEventListener('paste',e=>{const t=e.target;if(!t||(t.id!=='f1out'&&t.id!=='k1out')||!e.clipboardData)return;
+ let x=null;try{const h=e.clipboardData.getData('text/html');if(h)x=richText(h,e.clipboardData.getData('text/plain'))}catch(err){x=null}
+ if(x==null)return; /* sadə mətn → brauzerin adi yapışdırması (plain-text paste stays untouched) */
+ e.preventDefault();let done=false;try{done=document.execCommand('insertText',false,x)}catch(err){}
+ if(!done){t.setRangeText(x,t.selectionStart,t.selectionEnd,'end');t.dispatchEvent(new Event('input',{bubbles:true}))}});
 render();flush();
 </script>
 </body>
