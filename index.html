@@ -283,9 +283,9 @@ function head(g){const m=META[g];return `<div class="card" style="border-left:6p
 
 /* ===== SƏHİFƏLƏR ===== */
 function pHome(){const p=S.p;
- return `<h1>Xoş gəldiniz 👋 <span style="font-size:20px;color:var(--mut)">(Welcome)</span></h1><p class="sub">Bu alət brauzerdə işləyir, giriş tələb etmir. Bütün tapşırıqları <b>pulsuz ChatGPT</b>-də yerinə yetirəcəksiniz. Nəticələriniz yalnız bu kompüterdə saxlanılır.</p>
- <div class="card"><h3>Alətdən necə istifadə etməli — 6 addım <span class="tiny">(How to use — 6 steps)</span></h3><div class="hstep"><div><b>1</b>Adınızı yazın, komandanızı seçin</div><div><b>2</b>Təlimçinin dediyi oyunu seçin</div><div><b>3</b>«Necə oynanır?» panelini oxuyun</div><div><b>4</b>«ChatGPT-ni aç» → ikinci tabda işləyin</div><div><b>5</b>Nəticəni alətə daxil edin</div><div><b>6</b>Sonda «Nəticə kartı»nı təlimçiyə göstərin</div></div><p class="tiny" style="margin:8px 0 0">Qayda: real şəxsi və iş məlumatı yazmayın · ChatGPT-nin cavabını yoxlayın · ilişsəniz, əl qaldırın.</p></div>
- <div class="card"><h3>1. Özünüzü təqdim edin <span class="tiny">(Your name &amp; team)</span></h3><div class="grid2"><div><label class="tiny">Ad (Name)</label><input type="text" id="pname" value="${esc(p.name)}" placeholder="Adınız"></div><div><label class="tiny">Komanda (Team)</label><select id="pteam"><option value="">— seçin (select) —</option>${S.tr.teams.map((t,i)=>`<option ${p.team==String(i)?'selected':''} value="${i}">${esc(t.n)}</option>`).join('')}</select></div></div></div>
+ return `<h1>Xoş gəldiniz 👋 <span style="font-size:20px;color:var(--mut)">(Welcome)</span></h1><p class="sub">Bu alət brauzerdə işləyir, giriş tələb etmir. Bütün tapşırıqları <b>pulsuz ChatGPT</b>-də yerinə yetirəcəksiniz. Nəticələriniz bu kompüterdə saxlanılır və təlimçinin ekranına göndərilir (ad soyad, komanda, cavablar, xal).</p>
+ <div class="card"><h3>Alətdən necə istifadə etməli — 6 addım <span class="tiny">(How to use — 6 steps)</span></h3><div class="hstep"><div><b>1</b>Ad və soyadınızı yazın, komandanızı seçin (məcburi)</div><div><b>2</b>Təlimçinin dediyi oyunu seçin</div><div><b>3</b>«Necə oynanır?» panelini oxuyun</div><div><b>4</b>«ChatGPT-ni aç» → ikinci tabda işləyin</div><div><b>5</b>Nəticəni alətə daxil edin</div><div><b>6</b>Sonda «Nəticə kartı»nı təlimçiyə göstərin</div></div><p class="tiny" style="margin:8px 0 0">Qayda: ChatGPT-yə real iş sənədi və başqalarının şəxsi məlumatını yazmayın · ChatGPT-nin cavabını yoxlayın · ilişsəniz, əl qaldırın.</p></div>
+ <div class="card"><h3>1. Özünüzü təqdim edin <span class="tiny">(Your name &amp; team)</span></h3><div class="grid2"><div><label class="tiny"><b>Ad Soyad (Full name)</b> <span style="color:#c0392b">*</span></label><input type="text" id="pname" value="${esc(p.name)}" placeholder="Məs.: Aysel Məmmədova" autocomplete="off"></div><div><label class="tiny"><b>Komanda (Team)</b> <span style="color:#c0392b">*</span></label><select id="pteam"><option value="">— seçin (select) —</option>${S.tr.teams.map((t,i)=>`<option ${p.team==String(i)?'selected':''} value="${i}">${esc(t.n)}</option>`).join('')}</select></div></div><div id="pmsg" style="margin-top:10px">${regMsg()}</div></div>
  <h3>2. Oyunu seçin <span class="tiny">(Choose a game)</span></h3><div class="grid4">${['k1','k2','f1','f2'].map(g=>{const m=META[g];return `<div class="gcard" style="border-color:var(--${m.col}l)" data-a="go" data-g="${g}"><div class="ic" style="background:var(--${m.col}l);color:var(--${m.col})">${IC[g]}</div><div><span class="tag" style="background:var(--${m.col}l);color:var(--${m.col})">${m.type} · 30 dəq</span></div><h3>${m.name} <span class="tiny">(${m.en})</span></h3><div class="tiny">${m.desc}</div></div>`}).join('')}</div>
  <div class="card" style="margin-top:16px"><h3>ChatGPT-də 6 qızıl vərdiş <span class="tiny">(6 golden habits)</span></h3><div class="grid2 tiny" style="font-size:15px;color:var(--ink)">
  <div>① <b>Hər tapşırıq üçün yeni söhbət (New chat)</b> açın — köhnə kontekst qarışmasın.</div><div>② <b>Strukturlu prompt (structured prompt)</b>: rol (role), kontekst (context), tapşırıq (task), format, məhdudiyyət (constraints) + yoxlama (verification).</div>
@@ -366,10 +366,10 @@ let busy=0;
 async function flush(){if(!FORM||busy||!S.q||!S.q.length){liveBadge();return}busy=1;liveBadge();
  while(S.q.length){const x=S.q[0],E=FORM.e,b=new URLSearchParams();
   b.append(E.name,x.n);b.append(E.team,x.tm);b.append(E.game,x.g);b.append(E.step,x.step);b.append(E.res,x.res);b.append(E.score,x.score);b.append(E.ans,x.ans);b.append(E.dev,dev());
-  try{await fetch(FORM.url,{method:'POST',mode:'no-cors',body:b});S.q.shift();save()}catch(e){break}}
+  try{await fetch(FORM.url,{method:'POST',mode:'no-cors',body:b});S.q.shift();S.sn=(S.sn||0)+1;save()}catch(e){break}}
  busy=0;liveBadge()}
 function liveBadge(){const el=document.getElementById('live');if(!el)return;if(!FORM){el.textContent='';return}
- const n=(S.q||[]).length;el.textContent=n?'📡 Göndərilir… ('+n+') (Sending)':'📡 Təlimçiyə göndərildi ✓ (Sent)';el.style.color=n?'#ffd98a':'#cfe9d6'}
+ const n=(S.q||[]).length;if(!n&&!S.sn){el.textContent='';return}el.textContent=n?'📡 Göndərilir… ('+n+') (Sending)':'📡 Təlimçiyə göndərildi ✓ (Sent)';el.style.color=n?'#ffd98a':'#cfe9d6'}
 function scoreStr(g){if(g==='k1')return [0,1,2].reduce((a,j)=>a+k1score(j).tot,0)+' / 30';
  if(g==='k2')return k2pts()+' / 100 · kilid '+S.k2.solved.length+'/5';
  if(g==='f1'){const T=f1pts();return T.p+' xal · zərbə '+T.st+' / par '+T.par+' · çuxur '+S.f1.done.filter(Boolean).length+'/7'}
@@ -396,8 +396,14 @@ function teamName(){return S.p.team!==''&&S.tr.teams[S.p.team]?S.tr.teams[S.p.te
 
 /* ===== render & hadisələr ===== */
 let route='home',resG=null;
+function nameOK(){const w=(S.p.name||'').trim().split(/\s+/).filter(x=>/\p{L}{2,}/u.test(x));return w.length>=2}
+function ready(){return nameOK()&&S.p.team!==''&&S.p.team!=null}
+function regMsg(){if(ready())return '<div class="msg ok">✓ Qeydiyyat tamamdır — oyunu seçin (Registered — choose a game)</div>';
+ const a=[];if(!nameOK())a.push('ad və soyadınızı (first &amp; last name)');if(!(S.p.team!==''&&S.p.team!=null))a.push('komandanızı (team)');
+ return '<div class="msg bad">✗ Oyuna başlamaq üçün '+a.join(' və ')+' daxil edin.</div>'}
 function go(g){location.hash=g}
 function render(){const h=(location.hash||'#home').slice(1);route=['home','k1','k2','f1','f2','telimci','res'].includes(h.split('-')[0])?h:'home';
+ if(route!=='home'&&route!=='telimci'&&!ready()){route='home';if(location.hash&&location.hash!=='#home')history.replaceState(null,'','#home');setTimeout(()=>{toast('Əvvəl ad soyad və komanda (Full name & team)');const n=document.getElementById(nameOK()?'pteam':'pname');if(n)n.focus()},50)}
  document.getElementById('nav').innerHTML=[['home','Başlanğıc','Home'],['k1','Prompt Dueli','Prompt Duel'],['k2','Qaçış Otağı','Escape Room'],['f1','Format Golfu','Format Golf'],['f2','Tələ Səviyyələri','Trap Levels'],['telimci','Təlimçi','Trainer']].map(([k,l,e])=>`<a href="#${k}" class="${route.split('-')[0]===k?'on':''}">${l} <span style="opacity:.6;font-size:12px">(${e})</span></a>`).join('');
  document.getElementById('who').textContent=S.p.name?S.p.name+' · '+teamName():'';
  const A=document.getElementById('app');
@@ -444,7 +450,7 @@ function confirmWipe(){const box=document.createElement('div');box.className='co
  box.querySelector('#wy').onclick=()=>{const tr=S.tr;S=fresh();S.tr=tr;save();box.remove();render()};box.querySelector('#wn').onclick=()=>box.remove();return true}
 
 document.addEventListener('input',e=>{const t=e.target;
- if(t.id==='pname'){S.p.name=t.value;save();document.getElementById('who').textContent=S.p.name?S.p.name+' · '+teamName():''}
+ if(t.id==='pname'){S.p.name=t.value;save();document.getElementById('who').textContent=S.p.name?S.p.name+' · '+teamName():'';const m=document.getElementById('pmsg');if(m)m.innerHTML=regMsg()}
  if(t.dataset.k1f){S.k1.f[S.k1.r][t.dataset.k1f]=t.value;save();const f=S.k1.f[S.k1.r];const pr=FIELDS.filter(([k])=>(f[k]||'').trim()).map(([k,l])=>l+': '+f[k].trim()).join('\n');document.getElementById('k1prompt').textContent=pr;document.getElementById('k1crit').innerHTML=critHTML(S.k1.r);updPills()}
  if(t.id==='k2mask'){S.k2.mask=t.value;save()}
  if(t.id==='k1out'){S.k1.out[S.k1.r]=t.value;document.getElementById('k1wc').textContent=words(t.value);document.getElementById('k1crit').innerHTML=critHTML(S.k1.r);save();updPills()}
@@ -454,7 +460,8 @@ document.addEventListener('input',e=>{const t=e.target;
 });
 function updPills(){const i=S.k1.r,sc=k1score(i);const ps=document.querySelectorAll('.card h3 .pill');if(ps[0])ps[0].textContent=sc.fc+'/6';if(ps[1])ps[1].textContent=sc.cs+'/4'}
 document.addEventListener('change',e=>{const t=e.target;
- if(t.id==='pteam'){S.p.team=t.value;save();live('','Qoşuldu (Joined)','—','','');render()}
+ if(t.id==='pteam'){S.p.team=t.value;save();if(ready())live('','Qoşuldu (Joined)','—','','');render()}
+ if(t.id==='pname'&&ready()){live('','Qoşuldu (Joined)','—','','')}
  if(t.dataset.k1c!==undefined){S.k1.c[S.k1.r][+t.dataset.k1c]=t.checked;save();updPills()}
  if(t.dataset.f1m!==undefined){S.f1.m[S.f1.h][+t.dataset.f1m]=t.checked;save();document.getElementById('f1chk').innerHTML=f1chkHTML(S.f1.h);document.querySelector('[data-a=f1done]').disabled=!f1hole(S.f1.h).pass}
  if(t.dataset.tr!==undefined||t.dataset.ind!==undefined)render();
