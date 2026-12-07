@@ -109,7 +109,7 @@ const ANS={"k2l1":["374dnj"],"k2l2":["374dma"],"k2l3":["3hl1d"],"k2l4":["3749hz"
 const KEY='aiPraktikaOyun_v1';
 /* Canlı nəticə göndərmə (Live results → Google Forms). build.js doldurur. */
 const FORM={"url":"https://docs.google.com/forms/d/e/1FAIpQLSdBc8v3pSH0nkYNqSgxQllxRaXGHhoMowXh55x2Wyz3cOAwyQ/formResponse","e":{"name":"entry.2114999286","team":"entry.1067980106","game":"entry.1380757662","step":"entry.1091842727","res":"entry.1872689951","score":"entry.1766028938","ans":"entry.365158815","dev":"entry.931375290"}};
-const H=s=>{s=String(s).toUpperCase().replace(/[\s\-.,;:_\/|]+/g,'');let x=5381;for(const c of s)x=(Math.imul(x,33)^c.codePointAt(0))>>>0;return x.toString(36)};
+const H=s=>{s=String(s).normalize('NFKC').toUpperCase().replace(/[^\p{L}\p{N}]+/gu,'');let x=5381;for(const c of s)x=(Math.imul(x,33)^c.codePointAt(0))>>>0;return x.toString(36)};
 const ok=(k,v)=>(ANS[k]||[]).includes(H(v));
 const GPT='https://chatgpt.com/';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -138,7 +138,7 @@ const K2=[
 {t:'Kilid 1 (Lock 1) · Səliqəsiz qeyd → cədvəl (Notes → table)',skill:'Məlumat çıxarışı (Data extraction)',
  task:'Aşağıdakı iclas qeydini ChatGPT-yə verin. Ondan <b>Tapşırıq | Məsul | Saat</b> sütunlu cədvəl istəyin. Yalnız <b>məsulu olan</b> tapşırıqları saxlayın, sonra cədvəli məsul şəxsə görə qruplaşdırıb cəmi saatları hesablatdırın.',
  mat:'Bazar ertəsi iclası, səhər 10:00. Köçə 3 həftə qalıb. Nigar dedi ki, mebel sifarişini o bağlayacaq, təxminən 6 saat iş var. Elvin serverlərin daşınmasını planlayacaq — 12 saat. Arada qəhvə maşını məsələsi də danışıldı, amma heç kim üzərinə götürmədi. Nigar həmçinin yeni ofisin giriş kartları üçün siyahı hazırlayacaq, 3 saat. Tural internet provayderi ilə danışıqları aparacaq, 4 saat deyir. Elvin əlavə etdi: köhnə kompüterlərdəki məlumatların təhlükəsiz silinməsi də onda olacaq, 8 saat. Səbinə işçilər üçün köç təlimatı yazacaq, 5 saat. Nigar son olaraq açılış tədbirinin dəvətnamələrini göndərəcək — 2 saat. Tural dedi ki, parkinq icazəsini də o alacaq, 1 saat. Növbəti iclas cümə günüdür.',
- code:'<b>Kod (3 rəqəm):</b> ən çox saatı olan şəxsin cəmi saatı + cədvəldəki tapşırıqların sayı. Məsələn: 15 saat və 7 tapşırıq → <span class="kbd">157</span>',
+ code:'<b>Kod (3 rəqəm):</b> ən çox saatı olan şəxsin cəmi saatı + cədvəldə qalan tapşırıqların sayı (yalnız məsulu olanlar sayılır). Məsələn: 15 saat və 7 tapşırıq → <span class="kbd">157</span>',
  hints:['Promptda sütunları adbaad yazın və əlavə edin: “Məsulu olmayan mövzuları cədvələ salma.”','Sonra yazın: “Cədvəli məsula görə qruplaşdır, hər şəxsin cəmi saatını ayrıca sətirdə göstər.” Nəticəni gözlə də yoxlayın.']},
 {t:'Kilid 2 (Lock 2) · Mənbə ilə yoxlama (Grounding)',skill:'Halüsinasiyanı tutmaq (Hallucination check)',
  task:'Kimsə provayder təklifini AI ilə xülasə edib. Xülasədəki 6 iddianı <b>yalnız mənbəyə</b> görə yoxlayın. ChatGPT-dən hər iddia üçün “Təsdiqlənir / Təsdiqlənmir” cavabı və mənbədən dəlil istəyin.',
@@ -146,10 +146,10 @@ const K2=[
  code:'<b>Kod (Code):</b> mənbə ilə təsdiqlənməyən iddiaların nömrələri, artan sıra ilə. Məsələn: <span class="kbd">145</span>',
  hints:['Promptda yazın: “Yalnız aşağıdakı MƏNBƏyə əsaslan. Öz biliyindən əlavə etmə. Hər iddia üçün mənbədən sitat gətir.”','Router, dəstək saatları və quraşdırma qiymətinə xüsusi baxın.']},
 {t:'Kilid 3 (Lock 3) · Göndərmədən əvvəl maskala (Masking)',skill:'Məxfilik (Privacy)',
- task:'Bu elan mətnini ChatGPT-yə <b>olduğu kimi yapışdırmayın!</b> Əvvəl komanda olaraq şəxsi məlumatları tapın və onları [AD], [TELEFON] kimi işarələrlə əvəz edin. Sonra maskalanmış mətni ChatGPT-yə verib işçilər üçün qısa elan hazırladın. <i>Bu mətndəki bütün şəxs və nömrələr uydurmadır.</i>',
+ task:'Bu elan mətnini ChatGPT-yə <b>olduğu kimi yapışdırmayın!</b> Əvvəl komanda olaraq şəxsi məlumatları tapın və onları [AD], [TELEFON] kimi işarələrlə əvəz edin. Sonra maskalanmış mətni ChatGPT-yə verib işçilər üçün qısa elan hazırlayın. <i>Bu mətndəki bütün şəxs və nömrələr uydurmadır.</i>',
  mat:'Hörmətli komanda, yeni ofisə keçid üçün məsul şəxs Aytən Məmmədova olacaq. Onunla +994 50 000 00 00 nömrəsi və ayten.m@example.com ünvanı ilə əlaqə saxlaya bilərsiniz. Aytən xanımın doğum tarixi 14.03.1990-dır, ev ünvanı: Nümunə küçəsi 12, mənzil 5. Şəxsiyyət vəsiqəsinin nömrəsi AZE 0000000 sistemə daxil edilib. Köç 15 aprel tarixində olacaq, yeni ofis 7-ci mərtəbədədir.',
- code:'<b>Kod (2 rəqəm):</b> maskalanmalı olan şəxsi məlumat <u>növlərinin</u> sayı + mətndə qalan, şəxsi olmayan faktların (tarix, yer) sayı. Məsələn: 5 növ və 3 fakt → <span class="kbd">53</span>',
- hints:['Şəxsi məlumat növləri: ad-soyad, əlaqə vasitələri, şəxsi tarixlər, ev ünvanı, sənəd nömrələri…','Köç günü və mərtəbə şəxsə aid deyil, onlar mətndə qala bilər.']},
+ code:'<b>Kod (2 rəqəm):</b> maskalanmalı olan şəxsi məlumat <u>növlərinin</u> sayı (telefon və e-poçt ayrı növ sayılır) + mətndə qalan, şəxsi olmayan faktların (tarix, yer) sayı. Məsələn: 5 növ və 3 fakt → <span class="kbd">53</span>',
+ hints:['Şəxsi məlumat növləri: ad-soyad, əlaqə vasitələri (telefon və e-poçt ayrı-ayrı sayılır), şəxsi tarixlər, ev ünvanı, sənəd nömrələri.','Köç günü və mərtəbə şəxsə aid deyil, onlar mətndə qala bilər.']},
 {t:'Kilid 4 (Lock 4) · Mesajları çeşidlə (Classification)',skill:'Təsnifat (Classification)',
  task:'Köçdən sonra işçilərdən 12 mesaj gəlib. ChatGPT-dən hər mesajı <b>Şikayət</b>, <b>Sual</b> və ya <b>Təşəkkür</b> kateqoriyasına aid etməsini, sonda isə say cədvəli qurmasını istəyin.',
  mat:'1. Yeni ofisdə parkinq var?\n2. Köç günü liftin işləməməsi çox narahatçılıq yaratdı.\n3. Köç komandasına təşəkkür edirəm, hər şey vaxtında oldu!\n4. Giriş kartımı nə vaxt ala bilərəm?\n5. Masam hələ də gəlməyib, iki gündür ayaq üstə işləyirəm.\n6. Yeni mətbəx çox gözəl alınıb, sağ olun.\n7. İnternet tez-tez kəsilir, işləmək mümkün deyil.\n8. Toplantı otağını necə rezerv etmək olar?\n9. Kondisioner çox soyuq işləyir və tənzimlənmir.\n10. Köç təlimatı çox aydın idi, təşəkkürlər.\n11. Şəxsi əşyalarımı hansı mərtəbəyə gətirməliyəm?\n12. Kabinetimdə rozetkalar işləmir.',
@@ -164,7 +164,7 @@ const K2=[
 
 const K1=[
 {t:'Raund 1 (Round 1) · Yeni işçinin ilk həftəsi (Onboarding plan)',brief:'Kiçik reklam agentliyi «Parlaq İdeya» (uydurma) bazar ertəsi yeni qrafik dizayner qəbul edir. Komanda 8 nəfərdir, Figma və Trello istifadə olunur. Mentor — art-direktor Lalə. ChatGPT-dən yeni işçi üçün ilk həftənin planını alın.',
- crit:[{t:'5 iş günü üçün gün-gün plan var (cədvəl şəklində)',a:'table5'},{t:'Hər gün üçün ölçülə bilən məqsəd yazılıb'},{t:'Mentorla görüşlər plana salınıb',a:'has:Lalə'},{t:'Həftənin sonunda yoxlama sualları var'}]},
+ crit:[{t:'5 iş günü üçün gün-gün plan var (cədvəl şəklində)',a:'table5'},{t:'Hər gün üçün ölçülə bilən məqsəd yazılıb'},{t:'Mentor Lalə ilə görüşlər plana salınıb (adı çəkilir)',a:'has:Lalə'},{t:'Həftənin sonunda yoxlama sualları var'}]},
 {t:'Raund 2 (Round 2) · Müştəriyə cavab (Customer reply)',brief:'Müştəri məktubu (uydurma):\n“Salam, 10 gün əvvəl sifariş etdiyim ofis stullarını hələ almamışam. Sifariş nömrəm #4512. Heç kim mesajlarıma cavab vermir. Bu, çox ciddi problemdir! — Kamil”\n\nChatGPT ilə nəzakətli cavab hazırlayın. Şərt: pul və ya hədiyyə kimi kompensasiya vəd edilməsin.',
  crit:[{t:'120 sözdən çox deyil',a:'maxw:120'},{t:'Sifariş nömrəsi (#4512) qeyd olunub',a:'has:4512'},{t:'Ən azı 3 konkret növbəti addım göstərilib'},{t:'Kompensasiya vədi YOXDUR'}]},
 {t:'Raund 3 (Round 3) · Zəif promptu xilas et (Prompt rescue)',brief:'Zəif prompt: “Tədbir haqqında bir şey yaz.”\n\nTexnika: əvvəlcə ChatGPT-yə yazın — “Bu tapşırığı yaxşı yerinə yetirmək üçün mənə 5 aydınlaşdırıcı sual ver, hələ cavab yazma.” Suallara özünüz uydurma detallarla cavab verin, sonra tədbirin anonsunu alın.',
@@ -267,12 +267,12 @@ function tinfo(t){const L=t.split('\n').map(l=>l.trim()).filter(Boolean);let r=L
 const lines=t=>t.split('\n');
 function AUTO(key,t,ctx){if(!t.trim())return null;
  if(key.startsWith('maxw:'))return words(t)<=+key.slice(5);
- if(key.startsWith('has:'))return t.includes(key.slice(4));
+ if(key.startsWith('has:'))return t.toLowerCase().includes(key.slice(4).toLowerCase());
  switch(key){
  case'table3':return tinfo(t).c===3;case'rows3':return tinfo(t).r>=3;case'table5':return tinfo(t).r>=5;
- case'subj':return /^\s*[*#]*\s*(mövzu|subject)\s*[:：]/im.test(t);
+ case'subj':return /^[\s*#_>]*(mövzu|subject)[\s*_]*[:：]/im.test(t);
  case'bul3':return lines(t).filter(l=>/^\s*([-*•●▪]|\d+[.)])\s+/.test(l)).length===3;
- case'box6':return lines(t).filter(l=>/^\s*([-*]\s*)?(\[\s?\]|☐|□)/.test(l)).length>=6;
+ case'box6':return lines(t).filter(l=>/^\s*(?:(?:[-*+•●▪]|\d+[.)])\s*)?(\[\s?\]|☐|□)/.test(l)).length>=6;
  case'q5':return (t.match(/\?/g)||[]).length>=5;
  case'opt15':return lines(t).filter(l=>/^\s*(?:[-*+•●▪◦‣·–—]\s*)?\**\s*[a-cA-C][).]/.test(l)).length>=15;
  case'hash2':return (t.match(/#[\p{L}\p{N}_]+/gu)||[]).length===2;
@@ -475,7 +475,7 @@ function pTr(){const t=S.tr;
  <div class="grid2"><div class="card"><h3>Komandalar (Teams)</h3><div class="tscroll"><table class="sb"><tr><th>Komanda (Team)</th><th>Qaçış Otağı<br><span class="tiny">/100</span></th><th>Bonus</th><th>Cəmi (Total)</th></tr>
  ${t.teams.map((x,i)=>`<tr><td><input type="text" data-tr="${i}" data-f="n" value="${esc(x.n)}"></td><td><input type="number" data-tr="${i}" data-f="k2" value="${x.k2}"></td><td><input type="number" data-tr="${i}" data-f="b" value="${x.b}"></td><td><b data-ttot="${i}">${trTot(x)}</b></td></tr>`).join('')}</table></div></div>
  <div class="card"><h3>🏆 Reytinq (Leaderboard)</h3><div id="trank">${rankHTML()}</div></div></div>
- <div class="card"><div class="row"><h3>Fərdi nəticələr <span class="tiny">(Individual results)</span></h3><div class="sp"></div><button class="btn sm" data-a="indadd">+ İştirakçı (Add)</button></div><div class="tscroll"><table class="sb"><tr><th>Ad (Name)</th><th>Komanda (Team)</th><th>Prompt Dueli /33</th><th>Format Golfu</th><th>Tələ Səviyyələri (Trap Levels) /60</th><th>Cəmi (Total)</th><th></th></tr>
+ <div class="card"><div class="row"><h3>Fərdi nəticələr <span class="tiny">(Individual results)</span></h3><div class="sp"></div><button class="btn sm" data-a="indadd">+ İştirakçı (Add)</button></div><div class="tscroll"><table class="sb"><tr><th>Ad (Name)</th><th>Komanda (Team)</th><th>Prompt Dueli /30 + bonus</th><th>Format Golfu</th><th>Tələ Səviyyələri (Trap Levels) /60</th><th>Cəmi (Total)</th><th></th></tr>
  ${t.ind.map((x,i)=>`<tr><td><input type="text" data-ind="${i}" data-f="n" value="${esc(x.n)}"></td><td><select data-ind="${i}" data-f="t"><option value=""></option>${t.teams.map((tt,j)=>`<option value="${j}" ${x.t==String(j)?'selected':''}>${esc(tt.n)}</option>`).join('')}</select></td><td><input type="number" data-ind="${i}" data-f="k1" value="${x.k1||0}"></td><td><input type="number" data-ind="${i}" data-f="f1" value="${x.f1}"></td><td><input type="number" data-ind="${i}" data-f="f2" value="${x.f2}"></td><td><b data-itot="${i}">${indTot(x)}</b></td><td><button class="btn sm" data-a="inddel" data-i="${i}">✕</button></td></tr>`).join('')}</table></div></div>`}
 
 function teamName(){return S.p.team!==''&&S.tr.teams[S.p.team]?S.tr.teams[S.p.team].n:'Komanda seçilməyib'}
