@@ -138,7 +138,7 @@ const K2=[
 {t:'Kilid 1 (Lock 1) · Səliqəsiz qeyd → cədvəl (Notes → table)',skill:'Məlumat çıxarışı (Data extraction)',
  task:'Aşağıdakı iclas qeydini ChatGPT-yə verin. Ondan <b>Tapşırıq | Məsul | Saat</b> sütunlu cədvəl istəyin. Yalnız <b>məsulu olan</b> tapşırıqları saxlayın, sonra cədvəli məsul şəxsə görə qruplaşdırıb cəmi saatları hesablatdırın.',
  mat:'Bazar ertəsi iclası, səhər 10:00. Köçə 3 həftə qalıb. Nigar dedi ki, mebel sifarişini o bağlayacaq, təxminən 6 saat iş var. Elvin serverlərin daşınmasını planlayacaq — 12 saat. Arada qəhvə maşını məsələsi də danışıldı, amma heç kim üzərinə götürmədi. Nigar həmçinin yeni ofisin giriş kartları üçün siyahı hazırlayacaq, 3 saat. Tural internet provayderi ilə danışıqları aparacaq, 4 saat deyir. Elvin əlavə etdi: köhnə kompüterlərdəki məlumatların təhlükəsiz silinməsi də onda olacaq, 8 saat. Səbinə işçilər üçün köç təlimatı yazacaq, 5 saat. Nigar son olaraq açılış tədbirinin dəvətnamələrini göndərəcək — 2 saat. Tural dedi ki, parkinq icazəsini də o alacaq, 1 saat. Növbəti iclas cümə günüdür.',
- code:'<b>Kod (3 rəqəm):</b> ən çox saatı olan şəxsin cəmi saatı + cədvəldə qalan tapşırıqların sayı (yalnız məsulu olanlar sayılır). Məsələn: 15 saat və 7 tapşırıq → <span class="kbd">157</span>',
+ code:'<b>Kod (3 rəqəm):</b> ən çox saatı olan şəxsin cəmi saatı + <u>məsulu olan</u> tapşırıqların ümumi sayı. Məsulu olmayan mövzu tapşırıq sayılmır. Məsələn: 15 saat və məsulu olan 7 tapşırıq → <span class="kbd">157</span>',
  hints:['Promptda sütunları adbaad yazın və əlavə edin: “Məsulu olmayan mövzuları cədvələ salma.”','Sonra yazın: “Cədvəli məsula görə qruplaşdır, hər şəxsin cəmi saatını ayrıca sətirdə göstər.” Nəticəni gözlə də yoxlayın.']},
 {t:'Kilid 2 (Lock 2) · Mənbə ilə yoxlama (Grounding)',skill:'Halüsinasiyanı tutmaq (Hallucination check)',
  task:'Kimsə provayder təklifini AI ilə xülasə edib. Xülasədəki 6 iddianı <b>yalnız mənbəyə</b> görə yoxlayın. ChatGPT-dən hər iddia üçün “Təsdiqlənir / Təsdiqlənmir” cavabı və mənbədən dəlil istəyin.',
@@ -222,7 +222,7 @@ const F2=[
 const HOW={
 k1:{goal:'ChatGPT-yə elə tapşırıq yazmaq ki, ilk cavab işə yarasın.',
  steps:['Raundun tapşırığını oxuyun.','Promptu 6 sahədə qurun: nəzəri sessiyadakı 5 hissə (rol, kontekst, tapşırıq, format, məhdudiyyət) + yoxlama.','«Promptu kopyala» → ChatGPT-yə yapışdırıb göndərin.','ChatGPT cavabını sağdakı xanaya yapışdırın, meyarları işarələyin.','«Raundu bitir» → növbəti raund.'],
- score:['Hər dolu sahə (ən azı 3 söz) = 1 xal → 6 xal','Hər ödənmiş meyar = 1 xal → 4 xal','3 raund × 10 = 30 xal · təlimçi bonusu +3'],
+ score:['Hər dolu sahə (ən azı 3 söz) = 1 xal → 6 xal','Hər ödənmiş meyar = 1 xal → 4 xal','3 raund × 10 = 30 xal','Təlimçi bonusu: hər raundda ən yaxşı nəticəyə +3 xal (30 xaldan əlavə)'],
  tip:'Göndərməzdən əvvəl 6 sahəni bir daha oxuyun: hər sahə ən azı 3 söz olmalıdır.'},
 k2:{goal:'5 kilidi ChatGPT ilə açmaq və onun səhvlərini tutmaq.',
  steps:['Kilidin tapşırığını və kodun formatını oxuyun.','Materialı kopyalayıb ChatGPT-yə strukturlu promptla verin (Kilid 3-də əvvəl maskalayın!).','Cavabı yoxlayın: rəqəmləri əl ilə sayın.','Kodu yazın → «Aç».','Növbəti kilid açılır. 5-ci kiliddən sonra seyf açılır.'],
@@ -379,7 +379,7 @@ function pK1(){const st=S.k1,i=st.r,R=K1[i],f=st.f[i];const sc=k1score(i);
  <textarea id="k1out" placeholder="ChatGPT-nin yekun cavabını bura yapışdırın">${esc(out)}</textarea><div class="tiny">Söz sayı (word count): <b id="k1wc">${words(out)}</b></div>
  <div id="k1crit">${critHTML(i)}</div>
  <div class="row" style="margin-top:10px"><button class="btn p" data-a="k1done">✓ Raundu bitir (Finish round)</button></div></div></div>
- <div class="warnbox">💡 <b>Təlimçi bonusu (trainer bonus):</b> hər raundun sonunda ən yaxşı nəticəni göstərən iştirakçı təlimçidən +3 xal ala bilər.</div>`}
+ <div class="warnbox">💡 <b>Təlimçi bonusu (trainer bonus):</b> hər raundun sonunda ən yaxşı nəticəni göstərən iştirakçı təlimçidən +3 xal ala bilər. Bonus 30 xala daxil deyil — onu təlimçi öz panelində əlavə edir.</div>`}
 function critHTML(i){const st=S.k1,R=K1[i],out=st.out[i]||'';const fc=k1score(i).fc;
  return R.crit.map((c,j)=>{let v=c.a?AUTO(c.a,out,fc):null;if(c.a){st.c[i][j]=!!v}const val=c.a?!!v:!!st.c[i][j];
  return `<label class="chk ${c.a?(v===null?'':v?'ok':'no'):''}"><input type="checkbox" ${val?'checked':''} ${c.a?'disabled':''} data-k1c="${j}"><span class="sp">${c.t}</span>${c.a?'<span class="auto">avto (auto)</span>':''}</label>`}).join('')}
@@ -476,7 +476,7 @@ function pTr(){const t=S.tr;
  ${t.teams.map((x,i)=>`<tr><td><input type="text" data-tr="${i}" data-f="n" value="${esc(x.n)}"></td><td><input type="number" data-tr="${i}" data-f="k2" value="${x.k2}"></td><td><input type="number" data-tr="${i}" data-f="b" value="${x.b}"></td><td><b data-ttot="${i}">${trTot(x)}</b></td></tr>`).join('')}</table></div></div>
  <div class="card"><h3>🏆 Reytinq (Leaderboard)</h3><div id="trank">${rankHTML()}</div></div></div>
  <div class="card"><div class="row"><h3>Fərdi nəticələr <span class="tiny">(Individual results)</span></h3><div class="sp"></div><button class="btn sm" data-a="indadd">+ İştirakçı (Add)</button></div><div class="tscroll"><table class="sb"><tr><th>Ad (Name)</th><th>Komanda (Team)</th><th>Prompt Dueli /30 + bonus</th><th>Format Golfu</th><th>Tələ Səviyyələri (Trap Levels) /60</th><th>Cəmi (Total)</th><th></th></tr>
- ${t.ind.map((x,i)=>`<tr><td><input type="text" data-ind="${i}" data-f="n" value="${esc(x.n)}"></td><td><select data-ind="${i}" data-f="t"><option value=""></option>${t.teams.map((tt,j)=>`<option value="${j}" ${x.t==String(j)?'selected':''}>${esc(tt.n)}</option>`).join('')}</select></td><td><input type="number" data-ind="${i}" data-f="k1" value="${x.k1||0}"></td><td><input type="number" data-ind="${i}" data-f="f1" value="${x.f1}"></td><td><input type="number" data-ind="${i}" data-f="f2" value="${x.f2}"></td><td><b data-itot="${i}">${indTot(x)}</b></td><td><button class="btn sm" data-a="inddel" data-i="${i}">✕</button></td></tr>`).join('')}</table></div></div>`}
+ ${t.ind.map((x,i)=>`<tr><td><input type="text" data-ind="${i}" data-f="n" value="${esc(x.n)}"></td><td><select data-ind="${i}" data-f="t"><option value=""></option>${t.teams.map((tt,j)=>`<option value="${j}" ${x.t==String(j)?'selected':''}>${esc(tt.n)}</option>`).join('')}</select></td><td><input type="number" data-ind="${i}" data-f="k1" value="${x.k1||0}"></td><td><input type="number" data-ind="${i}" data-f="f1" value="${x.f1}"></td><td><input type="number" data-ind="${i}" data-f="f2" value="${x.f2}"></td><td><b data-itot="${i}">${indTot(x)}</b></td><td><button class="btn sm" data-a="inddel" data-i="${i}">✕</button></td></tr>`).join('')}</table></div><p class="tiny" style="margin:10px 0 0">Prompt Dueli sütununa cəmi yazın: iştirakçının xalı (maksimum 30) + verdiyiniz bonus (hər raundda ən yaxşı nəticəyə +3).</p></div>`}
 
 function teamName(){return S.p.team!==''&&S.tr.teams[S.p.team]?S.tr.teams[S.p.team].n:'Komanda seçilməyib'}
 
