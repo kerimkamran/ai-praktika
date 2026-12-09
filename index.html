@@ -253,7 +253,15 @@ function fresh(){return{p:{name:'',team:''},tm:{},
  tr:{teams:['Komanda 1','Komanda 2','Komanda 3','Komanda 4','Komanda 5'].map(n=>({n,k1:0,k2:0,b:0})),ind:[]}}}
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
 (function fix(){const d=fresh();for(const k in d)if(S[k]===undefined)S[k]=d[k]})();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+/* Yeni iştirakçı (New participant): ad, cavablar, xallar bu kompüterdən silinir.
+   Təlimçi paneli (S.tr) və hələ göndərilməmiş nəticələr (S.q) qalır — təlimçinin qeydlərinə toxunulmur. */
+const IDLE_MS=60*60*1000;
+function newParticipant(msg){const tr=S.tr,q=S.q||[];S=fresh();S.tr=tr;S.q=q;save();if(msg)setTimeout(()=>toast(msg),300)}
+function idleCheck(){if(S.p&&S.p.name&&S.last&&Date.now()-S.last>IDLE_MS){newParticipant('Yeni iştirakçı üçün təmizləndi (Cleared for the next participant)');if(location.hash&&location.hash!=='#home')location.hash='#home';else render()}}
+(function(){let u=new URL(location.href);if(u.searchParams.has('yeni')){newParticipant('Yeni iştirakçı üçün təmizləndi (Cleared for the next participant)');u.searchParams.delete('yeni');try{history.replaceState(null,'',u.pathname+u.search+'#home')}catch(e){}}
+ else if(S.p&&S.p.name&&S.last&&Date.now()-S.last>IDLE_MS){newParticipant('Yeni iştirakçı üçün təmizləndi (Cleared for the next participant)')}})();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)idleCheck()});setInterval(idleCheck,60000);
 
 /* ===== köməkçilər ===== */
 function toast(t){const d=document.createElement('div');d.className='copyok';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1600)}
@@ -361,7 +369,7 @@ function pHome(){const p=S.p;
  <div>① <b>Hər tapşırıq üçün yeni söhbət (New chat)</b> açın — köhnə kontekst qarışmasın.</div><div>② <b>Strukturlu prompt (structured prompt)</b>: rol (role), kontekst (context), tapşırıq (task), format, məhdudiyyət (constraints) + yoxlama (verification).</div>
  <div>③ <b>Nəticəni yoxlayın (verify)</b>: rəqəm, ad, mənbə — orijinalla müqayisə.</div><div>④ <b>Şəxsi məlumat (personal data) göndərməyin</b>: əvvəl maskalayın (masking).</div>
  <div>⑤ <b>Təkmilləşdirin (iterate)</b>: “daha qısa”, “cədvəl et”, “mənə sual ver” — iterasiya normaldır.</div><div>⑥ <b>Aktual məlumat üçün internet axtarışından (Web search)</b> istifadə edin, linki açıb baxın.</div></div></div>
- <p class="tiny">Hamısını sıfırlamaq üçün: <button class="btn sm" data-a="wipe">Bu kompüterdəki nəticələri sil (Reset)</button></p>`}
+ <p class="tiny"><b>Bitirdiniz?</b> <button class="btn sm" data-a="wipe">Bitirdim — məlumatlarımı sil (I\'m done — clear)</button> Ad və cavablarınız bu kompüterdən silinir, təlimçidəki nəticələr qalır. 60 dəqiqə fəaliyyət olmasa, alət özü təmizlənir.</p>`}
 
 /* --- K1 --- */
 function k1score(i){const st=S.k1;const f=st.f[i]||{};const fc=FIELDS.filter(([k])=>words(f[k]||'')>=3).length;const cs=(st.c[i]||[]).filter(Boolean).length;return{fc,cs,tot:fc+cs}}
@@ -437,11 +445,11 @@ function pF2(){const s=S.f2,i=s.l,L=F2[i];const doneL=s.pts[i]!==null;
 function dev(){if(!S.dev){S.dev=Math.random().toString(36).slice(2,7).toUpperCase();save()}return S.dev}
 function gname(g){return META[g]?META[g].name+' ('+META[g].en+')':'Başlanğıc (Home)'}
 function live(g,step,res,score,ans){if(!FORM)return;S.q=S.q||[];
- S.q.push({n:S.p.name||'—',tm:teamName(),g:gname(g),step,res,score:String(score==null?'':score),ans:String(ans||'').slice(0,1500)});save();flush()}
+ S.q.push({d:dev(),n:S.p.name||'—',tm:teamName(),g:gname(g),step,res,score:String(score==null?'':score),ans:String(ans||'').slice(0,1500)});save();flush()}
 let busy=0;
 async function flush(){if(!FORM||busy||!S.q||!S.q.length){liveBadge();return}busy=1;liveBadge();
  while(S.q.length){const x=S.q[0],E=FORM.e,b=new URLSearchParams();
-  b.append(E.name,x.n);b.append(E.team,x.tm);b.append(E.game,x.g);b.append(E.step,x.step);b.append(E.res,x.res);b.append(E.score,x.score);b.append(E.ans,x.ans);b.append(E.dev,dev());
+  b.append(E.name,x.n);b.append(E.team,x.tm);b.append(E.game,x.g);b.append(E.step,x.step);b.append(E.res,x.res);b.append(E.score,x.score);b.append(E.ans,x.ans);b.append(E.dev,x.d||dev());
   try{await fetch(FORM.url,{method:'POST',mode:'no-cors',body:b});S.q.shift();S.sn=(S.sn||0)+1;save()}catch(e){break}}
  busy=0;liveBadge()}
 function liveBadge(){const el=document.getElementById('live');if(!el)return;if(!FORM){el.textContent='';return}
@@ -455,7 +463,7 @@ setInterval(flush,15000);window.addEventListener('online',flush);
 /* --- Nəticə kartı --- */
 function pRes(g){const m=META[g];let sc='';
  sc=scoreStr(g);
- return `<div class="result" style="border-color:var(--${m.col})"><div style="color:var(--${m.col})">${IC[g]}</div><h1>${m.name} <span style="font-size:20px;color:var(--mut)">(${m.en})</span></h1><p style="font-size:20px">${esc(S.p.name||'—')} · ${esc(teamName())}</p><div class="big" style="color:var(--${m.col})">${sc}</div><p class="tiny">Vaxt: ${fmt(tget(g))} · ${new Date().toLocaleString('az')}</p><p>Bu ekranı təlimçiyə göstərin.</p><button class="btn" data-a="go" data-g="${g}">← Oyuna qayıt (Back to game)</button></div>`}
+ return `<div class="result" style="border-color:var(--${m.col})"><div style="color:var(--${m.col})">${IC[g]}</div><h1>${m.name} <span style="font-size:20px;color:var(--mut)">(${m.en})</span></h1><p style="font-size:20px">${esc(S.p.name||'—')} · ${esc(teamName())}</p><div class="big" style="color:var(--${m.col})">${sc}</div><p class="tiny">Vaxt: ${fmt(tget(g))} · ${new Date().toLocaleString('az')}</p><p>Bu ekranı təlimçiyə göstərin.</p><button class="btn" data-a="go" data-g="${g}">← Oyuna qayıt (Back to game)</button><p class="tiny" style="margin-top:14px">Bütün oyunları bitirdiniz? <button class="btn sm" data-a="wipe">Bitirdim — məlumatlarımı sil (I'm done — clear)</button></p></div>`}
 
 /* --- Təlimçi paneli --- */
 const trTot=x=>(+x.k2||0)+(+x.b||0),indTot=x=>(+x.k1||0)+(+x.f1||0)+(+x.f2||0);
@@ -533,8 +541,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='indadd'){S.tr.ind.push({n:'',t:'',k1:0,f1:0,f2:0});save();return render()}
  if(a==='inddel'){S.tr.ind.splice(i,1);save();return render()}
 });
-function confirmWipe(){const box=document.createElement('div');box.className='copyok';box.innerHTML='Əminsiniz? <button class="btn sm" id="wy">Bəli, sil (Yes)</button> <button class="btn sm" id="wn">Xeyr (No)</button>';document.body.appendChild(box);
- box.querySelector('#wy').onclick=()=>{const tr=S.tr;S=fresh();S.tr=tr;save();box.remove();render()};box.querySelector('#wn').onclick=()=>box.remove();return true}
+function confirmWipe(){const box=document.createElement('div');box.className='copyok';box.innerHTML='Ad və bütün cavablar bu kompüterdən silinəcək. Təlimçidəki nəticələr qalır. Əminsiniz? <button class="btn sm" id="wy">Bəli, sil (Yes)</button> <button class="btn sm" id="wn">Xeyr (No)</button>';document.body.appendChild(box);
+ box.querySelector('#wy').onclick=()=>{flush();newParticipant('Silindi ✓ — növbəti iştirakçı 0-dan başlaya bilər (Cleared)');box.remove();location.hash='#home';render()};box.querySelector('#wn').onclick=()=>box.remove();return true}
 
 document.addEventListener('input',e=>{const t=e.target;
  if(t.id==='pname'){S.p.name=t.value;save();document.getElementById('who').textContent=S.p.name?S.p.name+' · '+teamName():'';const m=document.getElementById('pmsg');if(m)m.innerHTML=regMsg()}
