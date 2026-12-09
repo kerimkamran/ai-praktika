@@ -260,7 +260,7 @@ const IDLE_MS=60*60*1000;
 function newParticipant(msg){const tr=S.tr,q=S.q||[];S=fresh();S.tr=tr;S.q=q;save();if(msg)setTimeout(()=>toast(msg),300)}
 function idleCheck(){if(S.p&&S.p.name&&S.last&&Date.now()-S.last>IDLE_MS){newParticipant('Yeni iştirakçı üçün təmizləndi (Cleared for the next participant)');if(location.hash&&location.hash!=='#home')location.hash='#home';else render()}}
 (function(){let u=new URL(location.href);if(u.searchParams.has('yeni')){newParticipant('Yeni iştirakçı üçün təmizləndi (Cleared for the next participant)');u.searchParams.delete('yeni');try{history.replaceState(null,'',u.pathname+u.search+'#home')}catch(e){}}
- else if(S.p&&S.p.name&&S.last&&Date.now()-S.last>IDLE_MS){newParticipant('Yeni iştirakçı üçün təmizləndi (Cleared for the next participant)')}})();
+ else if(S.p&&S.p.name&&(!S.last||Date.now()-S.last>IDLE_MS)){newParticipant('Yeni iştirakçı üçün təmizləndi (Cleared for the next participant)')}})();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)idleCheck()});setInterval(idleCheck,60000);
 
 /* ===== köməkçilər ===== */
